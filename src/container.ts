@@ -15,6 +15,10 @@ import { DefaultOfferService } from './shared/modules/offer/offer.service.js';
 import type { CommentService } from './shared/modules/comment/comment.service.interface.js';
 import { DefaultCommentService } from './shared/modules/comment/comment.service.js';
 import { ImportCommand } from './cli/commands/import-command.js';
+import type { ControllerInterface } from './shared/controller/controller.interface.js';
+import { UserController } from './shared/modules/user/user.controller.js';
+import { OfferController } from './shared/modules/offer/offer.controller.js';
+
 
 export function createApplicationContainer(): Container {
   const container = new Container();
@@ -57,6 +61,16 @@ export function createApplicationContainer(): Container {
   container
     .bind<ImportCommand>(Component.ImportCommand)
     .to(ImportCommand)
+    .inSingletonScope();
+
+  container
+    .bind<ControllerInterface>(Component.UserController)
+    .to(UserController)
+    .inSingletonScope();
+
+  container
+    .bind<ControllerInterface>(Component.OfferController)
+    .to(OfferController)
     .inSingletonScope();
 
   return container;

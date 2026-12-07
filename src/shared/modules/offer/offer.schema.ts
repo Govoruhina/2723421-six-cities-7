@@ -116,6 +116,11 @@ export const OfferSchema = new Schema({
       type: Number,
       required: true
     }
+  },
+
+  favoriteUserIds: {
+    type: [String],
+    default: []
   }
 },
 {

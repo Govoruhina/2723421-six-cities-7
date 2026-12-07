@@ -6,5 +6,7 @@ export enum Component {
   UserService = 'UserService',
   OfferService = 'OfferService',
   CommentService = 'CommentService',
-  ImportCommand = 'ImportCommand'
+  ImportCommand = 'ImportCommand',
+  UserController = 'UserController',
+  OfferController = 'OfferController'
 }
