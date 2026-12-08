@@ -8,5 +8,6 @@ export enum Component {
   CommentService = 'CommentService',
   ImportCommand = 'ImportCommand',
   UserController = 'UserController',
-  OfferController = 'OfferController'
+  OfferController = 'OfferController',
+  CommentController = 'CommentController'
 }

@@ -12,8 +12,8 @@ export class DefaultCommentService implements CommentService {
     dto: CreateCommentDto,
     authorId: string,
     offerId: string
-  ): Promise<void> {
-    await CommentModel.create({
+  ): Promise<CommentEntity> {
+    const document = await CommentModel.create({
       ...dto,
       publicationDate: new Date(),
       author: authorId,
@@ -29,11 +29,22 @@ export class DefaultCommentService implements CommentService {
       0
     );
 
-    const rating = ratingSum / commentCount;
+    const rating = Number(
+      (ratingSum / commentCount).toFixed(1)
+    );
 
     await OfferModel.findByIdAndUpdate(offerId, {
       commentCount,
       rating
+    });
+
+    return new CommentEntity({
+      id: document._id.toString(),
+      text: document.text,
+      publicationDate: document.publicationDate,
+      rating: document.rating,
+      authorId: document.author.toString(),
+      offerId: document.offerId.toString()
     });
   }
 
@@ -46,6 +57,7 @@ export class DefaultCommentService implements CommentService {
       .limit(50);
 
     return documents.map((document) => new CommentEntity({
+      id: document._id.toString(),
       text: document.text,
       publicationDate: document.publicationDate,
       rating: document.rating,

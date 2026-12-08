@@ -1,4 +1,5 @@
 export class CommentEntity {
+  public id: string;
   public text: string;
   public publicationDate: Date;
   public rating: number;
@@ -6,6 +7,7 @@ export class CommentEntity {
   public offerId: string;
 
   constructor(comment: CommentEntity) {
+    this.id = comment.id;
     this.text = comment.text;
     this.publicationDate = comment.publicationDate;
     this.rating = comment.rating;

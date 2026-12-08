@@ -10,11 +10,14 @@ import { Component } from '../../../types/component.enum.js';
 
 import type { OfferService } from './offer.service.interface.js';
 import type { OfferDocument } from './offer.model.js';
-import type { CreateOfferDto } from './dto/create-offer.dto.js';
-import type { UpdateOfferDto } from './dto/update-offer.dto.js';
+import { CreateOfferDto } from './dto/create-offer.dto.js';
+import { UpdateOfferDto } from './dto/update-offer.dto.js';
 
 import { OfferShortRdo } from './rdo/offer-short.rdo.js';
 import { OfferRdo } from './rdo/offer.rdo.js';
+
+import { ValidateObjectIdMiddleware } from '../../middleware/validate-object-id.middleware.js';
+import { ValidateDtoMiddleware } from '../../middleware/validate-dto.middleware.js';
 
 @injectable()
 export class OfferController extends Controller {
@@ -33,7 +36,10 @@ export class OfferController extends Controller {
     this.addRoute({
       path: '/',
       method: HttpMethod.Post,
-      handler: this.create.bind(this)
+      handler: this.create.bind(this),
+      middlewares: [
+        new ValidateDtoMiddleware(CreateOfferDto)
+      ]
     });
 
     this.addRoute({
@@ -51,31 +57,47 @@ export class OfferController extends Controller {
     this.addRoute({
       path: '/:offerId',
       method: HttpMethod.Get,
-      handler: this.show.bind(this)
+      handler: this.show.bind(this),
+      middlewares: [
+        new ValidateObjectIdMiddleware('offerId')
+      ]
     });
 
     this.addRoute({
       path: '/:offerId',
       method: HttpMethod.Patch,
-      handler: this.update.bind(this)
+      handler: this.update.bind(this),
+      middlewares: [
+        new ValidateObjectIdMiddleware('offerId'),
+        new ValidateDtoMiddleware(UpdateOfferDto)
+      ]
     });
 
     this.addRoute({
       path: '/:offerId',
       method: HttpMethod.Delete,
-      handler: this.delete.bind(this)
+      handler: this.delete.bind(this),
+      middlewares: [
+        new ValidateObjectIdMiddleware('offerId')
+      ]
     });
 
     this.addRoute({
       path: '/:offerId/favorite',
       method: HttpMethod.Post,
-      handler: this.addFavorite.bind(this)
+      handler: this.addFavorite.bind(this),
+      middlewares: [
+        new ValidateObjectIdMiddleware('offerId')
+      ]
     });
 
     this.addRoute({
       path: '/:offerId/favorite',
       method: HttpMethod.Delete,
-      handler: this.removeFavorite.bind(this)
+      handler: this.removeFavorite.bind(this),
+      middlewares: [
+        new ValidateObjectIdMiddleware('offerId')
+      ]
     });
   }
 

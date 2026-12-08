@@ -1,18 +1,24 @@
 import { Router, type Response } from 'express';
 import { injectable } from 'inversify';
 import { StatusCodes } from 'http-status-codes';
+import asyncHandler from 'express-async-handler';
 
 import type { ControllerInterface } from './controller.interface.js';
 import type { Route } from './route.interface.js';
-import asyncHandler from 'express-async-handler';
 
 @injectable()
 export abstract class Controller implements ControllerInterface {
   public readonly router = Router();
 
   public addRoute(route: Route): void {
+    const middlewares = route.middlewares?.map(
+      (middleware) =>
+        asyncHandler(middleware.execute.bind(middleware))
+    ) ?? [];
+
     this.router[route.method](
       route.path,
+      ...middlewares,
       asyncHandler(route.handler)
     );
   }
@@ -25,11 +31,17 @@ export abstract class Controller implements ControllerInterface {
     res.status(statusCode).json(data);
   }
 
-  protected ok(res: Response, data: unknown): void {
+  protected ok(
+    res: Response,
+    data: unknown
+  ): void {
     this.send(res, StatusCodes.OK, data);
   }
 
-  protected created(res: Response, data: unknown): void {
+  protected created(
+    res: Response,
+    data: unknown
+  ): void {
     this.send(res, StatusCodes.CREATED, data);
   }
 

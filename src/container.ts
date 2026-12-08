@@ -18,6 +18,7 @@ import { ImportCommand } from './cli/commands/import-command.js';
 import type { ControllerInterface } from './shared/controller/controller.interface.js';
 import { UserController } from './shared/modules/user/user.controller.js';
 import { OfferController } from './shared/modules/offer/offer.controller.js';
+import { CommentController } from './shared/modules/comment/comment.controller.js';
 
 
 export function createApplicationContainer(): Container {
@@ -71,6 +72,11 @@ export function createApplicationContainer(): Container {
   container
     .bind<ControllerInterface>(Component.OfferController)
     .to(OfferController)
+    .inSingletonScope();
+
+  container
+    .bind<ControllerInterface>(Component.CommentController)
+    .to(CommentController)
     .inSingletonScope();
 
   return container;

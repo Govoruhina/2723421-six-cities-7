@@ -9,11 +9,13 @@ import { HttpError } from '../../errors/http-error.js';
 import { Component } from '../../../types/component.enum.js';
 
 import type { UserService } from './user.service.interface.js';
-import type { CreateUserDto } from './dto/create-user.dto.js';
-import type { LoginUserDto } from './dto/login-user.dto.js';
+import { CreateUserDto } from './dto/create-user.dto.js';
+import { LoginUserDto } from './dto/login-user.dto.js';
 
 import { UserRdo } from './rdo/user.rdo.js';
 import { createToken } from './auth.js';
+
+import { ValidateDtoMiddleware } from '../../middleware/validate-dto.middleware.js';
 
 @injectable()
 export class UserController extends Controller {
@@ -26,13 +28,19 @@ export class UserController extends Controller {
     this.addRoute({
       path: '/users',
       method: HttpMethod.Post,
-      handler: this.create.bind(this)
+      handler: this.create.bind(this),
+      middlewares: [
+        new ValidateDtoMiddleware(CreateUserDto)
+      ]
     });
 
     this.addRoute({
       path: '/login',
       method: HttpMethod.Post,
-      handler: this.login.bind(this)
+      handler: this.login.bind(this),
+      middlewares: [
+        new ValidateDtoMiddleware(LoginUserDto)
+      ]
     });
 
     this.addRoute({

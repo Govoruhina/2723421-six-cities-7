@@ -6,7 +6,7 @@ export interface CommentService {
     dto: CreateCommentDto,
     authorId: string,
     offerId: string
-  ): Promise<void>;
+  ): Promise<CommentEntity>;
 
   findByOfferId(offerId: string): Promise<CommentEntity[]>;
 }

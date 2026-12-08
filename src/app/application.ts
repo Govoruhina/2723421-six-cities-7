@@ -29,7 +29,10 @@ export class Application {
     private readonly userController: ControllerInterface,
 
     @inject(Component.OfferController)
-    private readonly offerController: ControllerInterface
+    private readonly offerController: ControllerInterface,
+
+    @inject(Component.CommentController)
+    private readonly commentController: ControllerInterface
   ) {}
 
   private registerMiddleware(): void {
@@ -41,6 +44,7 @@ export class Application {
   private registerRoutes(): void {
     this.expressApp.use(this.userController.router);
     this.expressApp.use('/offers', this.offerController.router);
+    this.expressApp.use('/offers', this.commentController.router);
   }
 
   private registerExceptionFilter(): void {
