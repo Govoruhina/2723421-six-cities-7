@@ -19,6 +19,8 @@ import { OfferRdo } from './rdo/offer.rdo.js';
 import { ValidateObjectIdMiddleware } from '../../middleware/validate-object-id.middleware.js';
 import { ValidateDtoMiddleware } from '../../middleware/validate-dto.middleware.js';
 
+import { DocumentExistsMiddleware } from '../../middleware/document-exists.middleware.js';
+
 @injectable()
 export class OfferController extends Controller {
   constructor(
@@ -59,7 +61,10 @@ export class OfferController extends Controller {
       method: HttpMethod.Get,
       handler: this.show.bind(this),
       middlewares: [
-        new ValidateObjectIdMiddleware('offerId')
+        new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(
+          this.offerService, 'Предложение', 'offerId'
+        )
       ]
     });
 
@@ -69,7 +74,10 @@ export class OfferController extends Controller {
       handler: this.update.bind(this),
       middlewares: [
         new ValidateObjectIdMiddleware('offerId'),
-        new ValidateDtoMiddleware(UpdateOfferDto)
+        new ValidateDtoMiddleware(UpdateOfferDto),
+        new DocumentExistsMiddleware(
+          this.offerService, 'Предложение', 'offerId'
+        )
       ]
     });
 
@@ -78,7 +86,10 @@ export class OfferController extends Controller {
       method: HttpMethod.Delete,
       handler: this.delete.bind(this),
       middlewares: [
-        new ValidateObjectIdMiddleware('offerId')
+        new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(
+          this.offerService, 'Предложение', 'offerId'
+        )
       ]
     });
 
@@ -87,7 +98,10 @@ export class OfferController extends Controller {
       method: HttpMethod.Post,
       handler: this.addFavorite.bind(this),
       middlewares: [
-        new ValidateObjectIdMiddleware('offerId')
+        new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(
+          this.offerService, 'Предложение', 'offerId'
+        )
       ]
     });
 
@@ -96,7 +110,10 @@ export class OfferController extends Controller {
       method: HttpMethod.Delete,
       handler: this.removeFavorite.bind(this),
       middlewares: [
-        new ValidateObjectIdMiddleware('offerId')
+        new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(
+          this.offerService, 'Предложение', 'offerId'
+        )
       ]
     });
   }
@@ -150,15 +167,6 @@ export class OfferController extends Controller {
     offerId: string,
     userId: string
   ): Promise<void> {
-    const offer = await this.offerService.findById(offerId);
-
-    if (offer === null) {
-      throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        'Предложение не найдено'
-      );
-    }
-
     if (!await this.offerService.isOwner(offerId, userId)) {
       throw new HttpError(
         StatusCodes.FORBIDDEN,
@@ -305,15 +313,6 @@ export class OfferController extends Controller {
     const userId = this.getUserId(res);
     const { offerId } = req.params;
 
-    const offer = await this.offerService.findById(offerId);
-
-    if (offer === null) {
-      throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        'Предложение не найдено'
-      );
-    }
-
     await this.offerService.changeFavoriteStatus(
       offerId,
       userId,
@@ -329,15 +328,6 @@ export class OfferController extends Controller {
   ): Promise<void> {
     const userId = this.getUserId(res);
     const { offerId } = req.params;
-
-    const offer = await this.offerService.findById(offerId);
-
-    if (offer === null) {
-      throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        'Предложение не найдено'
-      );
-    }
 
     await this.offerService.changeFavoriteStatus(
       offerId,

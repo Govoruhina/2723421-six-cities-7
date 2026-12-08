@@ -127,4 +127,19 @@ export class DefaultUserService implements UserService {
       type: document.type
     });
   }
+
+  public async exists(id: string): Promise<boolean> {
+    const user = await UserModel.exists({ _id: id });
+
+    return user !== null;
+  }
+
+  public async updateAvatar(
+    id: string,
+    avatar: string
+  ): Promise<void> {
+    await UserModel.findByIdAndUpdate(id, {
+      avatar
+    });
+  }
 }

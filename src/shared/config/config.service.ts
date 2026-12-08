@@ -33,6 +33,13 @@ const configSchema = convict({
     },
     env: 'SALT',
     default: ''
+  },
+
+  UPLOAD_DIRECTORY: {
+    doc: 'Директория для хранения загруженных файлов',
+    format: String,
+    env: 'UPLOAD_DIRECTORY',
+    default: './upload'
   }
 });
 
@@ -52,5 +59,9 @@ export class ConfigService implements Config {
 
   public getSalt(): string {
     return configSchema.get('salt');
+  }
+
+  public getUploadDirectory(): string {
+    return configSchema.get('UPLOAD_DIRECTORY');
   }
 }

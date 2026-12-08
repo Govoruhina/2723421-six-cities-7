@@ -11,3 +11,4 @@ mocks/generated.tsv
 coverage
 *.log
 .env
+/upload/

@@ -17,6 +17,7 @@ import type { UserService } from '../user/user.service.interface.js';
 import { CommentRdo } from './rdo/comment.rdo.js';
 import { ValidateObjectIdMiddleware } from '../../middleware/validate-object-id.middleware.js';
 import { ValidateDtoMiddleware } from '../../middleware/validate-dto.middleware.js';
+import { DocumentExistsMiddleware } from '../../middleware/document-exists.middleware.js';
 
 @injectable()
 export class CommentController extends Controller {
@@ -37,7 +38,10 @@ export class CommentController extends Controller {
       method: HttpMethod.Get,
       handler: this.index.bind(this),
       middlewares: [
-        new ValidateObjectIdMiddleware('offerId')
+        new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(
+          this.offerService, 'Предложение', 'offerId'
+        )
       ]
     });
 
@@ -47,7 +51,10 @@ export class CommentController extends Controller {
       handler: this.create.bind(this),
       middlewares: [
         new ValidateObjectIdMiddleware('offerId'),
-        new ValidateDtoMiddleware(CreateCommentDto)
+        new ValidateDtoMiddleware(CreateCommentDto),
+        new DocumentExistsMiddleware(
+          this.offerService, 'Предложение', 'offerId'
+        )
       ]
     });
   }
@@ -69,24 +76,11 @@ export class CommentController extends Controller {
     );
   }
 
-  private async checkOffer(offerId: string): Promise<void> {
-    const offer = await this.offerService.findById(offerId);
-
-    if (offer === null) {
-      throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        'Предложение не найдено'
-      );
-    }
-  }
-
   public async index(
     req: Request,
     res: Response
   ): Promise<void> {
     const { offerId } = req.params;
-
-    await this.checkOffer(offerId);
 
     const comments = await this.commentService.findByOfferId(
       offerId
@@ -112,8 +106,6 @@ export class CommentController extends Controller {
         'Пользователь не авторизован'
       );
     }
-
-    await this.checkOffer(offerId);
 
     const dto: CreateCommentDto = req.body;
 

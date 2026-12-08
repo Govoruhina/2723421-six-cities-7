@@ -139,4 +139,10 @@ export class DefaultOfferService implements OfferService {
 
     return offer !== null;
   }
+
+  public async exists(id: string): Promise<boolean> {
+    const offer = await OfferModel.exists({ _id: id });
+
+    return offer !== null;
+  }
 }

@@ -2,8 +2,9 @@ import type { City } from '../../../types/city.type.js';
 import type { OfferDocument } from './offer.model.js';
 import type { CreateOfferDto } from './dto/create-offer.dto.js';
 import type { UpdateOfferDto } from './dto/update-offer.dto.js';
+import type { DocumentExists } from '../../middleware/document-exists.interface.js';
 
-export interface OfferService {
+export interface OfferService extends DocumentExists {
   create(
     dto: CreateOfferDto,
     authorId: string

@@ -15,13 +15,22 @@ import { LoginUserDto } from './dto/login-user.dto.js';
 import { UserRdo } from './rdo/user.rdo.js';
 import { createToken } from './auth.js';
 
+import type { Config } from '../../config/config.interface.js';
+
+import { UploadFileMiddleware } from '../../middleware/upload-file.middleware.js';
+import { ValidateObjectIdMiddleware } from '../../middleware/validate-object-id.middleware.js';
+import { DocumentExistsMiddleware } from '../../middleware/document-exists.middleware.js';
+
 import { ValidateDtoMiddleware } from '../../middleware/validate-dto.middleware.js';
 
 @injectable()
 export class UserController extends Controller {
   constructor(
     @inject(Component.UserService)
-    private readonly userService: UserService
+    private readonly userService: UserService,
+
+    @inject(Component.Config)
+    private readonly config: Config
   ) {
     super();
 
@@ -47,6 +56,44 @@ export class UserController extends Controller {
       path: '/login',
       method: HttpMethod.Get,
       handler: this.checkAuth.bind(this)
+    });
+
+    this.addRoute({
+      path: '/users/:userId/avatar',
+      method: HttpMethod.Post,
+      handler: this.uploadAvatar.bind(this),
+      middlewares: [
+        new ValidateObjectIdMiddleware('userId'),
+
+        {
+          execute: (req, res, next) => {
+            if (typeof res.locals.userId !== 'string') {
+              throw new HttpError(
+                StatusCodes.UNAUTHORIZED,
+                'Пользователь не авторизован'
+              );
+            }
+
+            if (res.locals.userId !== req.params.userId) {
+              throw new HttpError(
+                StatusCodes.FORBIDDEN,
+                'Недостаточно прав'
+              );
+            }
+
+            next();
+          }
+        },
+
+        new DocumentExistsMiddleware(
+          this.userService, 'Пользователь', 'userId'
+        ),
+
+        new UploadFileMiddleware(
+          this.config.getUploadDirectory(),
+          'avatar'
+        )
+      ]
     });
   }
 
@@ -133,5 +180,28 @@ export class UserController extends Controller {
     );
 
     this.ok(res, response);
+  }
+
+  public async uploadAvatar(
+    req: Request,
+    res: Response
+  ): Promise<void> {
+    const { userId } = req.params;
+
+    if (!req.file) {
+      throw new HttpError(
+        StatusCodes.BAD_REQUEST,
+        'Файл не передан'
+      );
+    }
+
+    await this.userService.updateAvatar(
+      userId,
+      req.file.filename
+    );
+
+    this.created(res, {
+      avatar: req.file.filename
+    });
   }
 }
