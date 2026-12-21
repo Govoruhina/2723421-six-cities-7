@@ -20,6 +20,7 @@ import { ValidateObjectIdMiddleware } from '../../middleware/validate-object-id.
 import { ValidateDtoMiddleware } from '../../middleware/validate-dto.middleware.js';
 
 import { DocumentExistsMiddleware } from '../../middleware/document-exists.middleware.js';
+import { PrivateRouteMiddleware } from '../../middleware/private-route.middleware.js';
 
 @injectable()
 export class OfferController extends Controller {
@@ -40,6 +41,7 @@ export class OfferController extends Controller {
       method: HttpMethod.Post,
       handler: this.create.bind(this),
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateDtoMiddleware(CreateOfferDto)
       ]
     });
@@ -53,7 +55,10 @@ export class OfferController extends Controller {
     this.addRoute({
       path: '/favorites',
       method: HttpMethod.Get,
-      handler: this.favorites.bind(this)
+      handler: this.favorites.bind(this),
+      middlewares: [
+        new PrivateRouteMiddleware()
+      ]
     });
 
     this.addRoute({
@@ -73,6 +78,7 @@ export class OfferController extends Controller {
       method: HttpMethod.Patch,
       handler: this.update.bind(this),
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new ValidateDtoMiddleware(UpdateOfferDto),
         new DocumentExistsMiddleware(
@@ -86,6 +92,7 @@ export class OfferController extends Controller {
       method: HttpMethod.Delete,
       handler: this.delete.bind(this),
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new DocumentExistsMiddleware(
           this.offerService, 'Предложение', 'offerId'
@@ -98,6 +105,7 @@ export class OfferController extends Controller {
       method: HttpMethod.Post,
       handler: this.addFavorite.bind(this),
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new DocumentExistsMiddleware(
           this.offerService, 'Предложение', 'offerId'
@@ -110,6 +118,7 @@ export class OfferController extends Controller {
       method: HttpMethod.Delete,
       handler: this.removeFavorite.bind(this),
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new DocumentExistsMiddleware(
           this.offerService, 'Предложение', 'offerId'

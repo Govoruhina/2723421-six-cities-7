@@ -12,7 +12,7 @@ Content-Type: application/json
 }
 
 ### Загрузка аватара
-POST {{baseUrl}}/users/{{userId}}/avatar HTTP/1.1
+POST {{baseUrl}}/users/avatar HTTP/1.1
 Authorization: Bearer {{login.response.body.token}}
 Content-Type: multipart/form-data; boundary=AvatarBoundary
 

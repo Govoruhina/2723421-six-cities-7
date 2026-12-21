@@ -19,6 +19,8 @@ import { ValidateObjectIdMiddleware } from '../../middleware/validate-object-id.
 import { ValidateDtoMiddleware } from '../../middleware/validate-dto.middleware.js';
 import { DocumentExistsMiddleware } from '../../middleware/document-exists.middleware.js';
 
+import { PrivateRouteMiddleware } from '../../middleware/private-route.middleware.js';
+
 @injectable()
 export class CommentController extends Controller {
   constructor(
@@ -50,6 +52,7 @@ export class CommentController extends Controller {
       method: HttpMethod.Post,
       handler: this.create.bind(this),
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new ValidateDtoMiddleware(CreateCommentDto),
         new DocumentExistsMiddleware(
