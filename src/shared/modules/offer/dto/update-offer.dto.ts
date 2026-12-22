@@ -1,5 +1,6 @@
 import {
-  IsOptional,
+  ValidateIf,
+  IsObject,
   IsString,
   Length,
   IsIn,
@@ -34,17 +35,17 @@ class LocationDto implements Location {
 }
 
 export class UpdateOfferDto {
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @Length(10, 100)
   public title?: string;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @Length(20, 1024)
   public description?: string;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsIn([
     'Paris',
     'Cologne',
@@ -55,44 +56,44 @@ export class UpdateOfferDto {
   ])
   public city?: City;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   public previewImage?: string;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsArray()
   @ArrayMinSize(6)
   @ArrayMaxSize(6)
   @IsString({ each: true })
   public images?: string[];
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   public isPremium?: boolean;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsIn(['apartment', 'house', 'room', 'hotel'])
   public housingType?: HousingType;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsInt()
   @Min(1)
   @Max(8)
   public rooms?: number;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsInt()
   @Min(1)
   @Max(10)
   public guests?: number;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsInt()
   @Min(100)
   @Max(100000)
   public price?: number;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsArray()
   @ArrayMinSize(1)
   @IsIn([
@@ -106,7 +107,8 @@ export class UpdateOfferDto {
   ], { each: true })
   public amenities?: Amenity[];
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
+  @IsObject()
   @ValidateNested()
   @Type(() => LocationDto)
   public location?: LocationDto;

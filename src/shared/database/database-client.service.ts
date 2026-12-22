@@ -17,16 +17,24 @@ export class DatabaseClientService implements DatabaseClient {
 
   public async connect(uri?: string): Promise<void> {
     const dbHost = this.config.getDbHost();
+    const dbPort = this.config.getDbPort();
+    const dbName = this.config.getDbName();
 
     const databaseUri =
-            uri ?? `mongodb://${dbHost}:27017/six-cities`;
+      uri ?? `mongodb://${dbHost}:${dbPort}/${dbName}`;
 
-    this.logger.info(`Попытка подключения к MongoDB: ${databaseUri}`);
+    this.logger.info('Попытка подключения к MongoDB');
 
     await mongoose.connect(databaseUri, {
       serverSelectionTimeoutMS: 5000
     });
 
     this.logger.info('Подключение к MongoDB установлено');
+  }
+
+  public async disconnect(): Promise<void> {
+    await mongoose.disconnect();
+
+    this.logger.info('Соединение с MongoDB закрыто');
   }
 }

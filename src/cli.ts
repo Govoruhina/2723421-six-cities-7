@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import 'reflect-metadata';
 import chalk from 'chalk';
 
 import { CliApp } from './cli/cli-app.js';
@@ -8,24 +9,32 @@ import { HelpCommand } from './cli/commands/help-command.js';
 import { ImportCommand } from './cli/commands/import-command.js';
 import { VersionCommand } from './cli/commands/version-command.js';
 
-import 'reflect-metadata';
-
 import { createApplicationContainer } from './container.js';
 import { Component } from './types/component.enum.js';
 
-const container = createApplicationContainer();
-
 const cli = new CliApp();
 
-cli.registerCommands([
-  new HelpCommand(),
-  new VersionCommand(),
-  container.get<ImportCommand>(Component.ImportCommand),
-  new GenerateCommand()
-]);
-
 try {
-  await cli.run(process.argv.slice(2));
+  const args = process.argv.slice(2);
+
+  cli.registerCommands([
+    new HelpCommand(),
+    new VersionCommand(),
+    new GenerateCommand(),
+    {
+      name: '--import',
+      async run(...importArgs: string[]): Promise<void> {
+        const container = createApplicationContainer();
+        const command = container.get<ImportCommand>(
+          Component.ImportCommand
+        );
+
+        await command.run(...importArgs);
+      }
+    }
+  ]);
+
+  await cli.run(args);
 } catch (error: unknown) {
   const message = error instanceof Error
     ? error.message

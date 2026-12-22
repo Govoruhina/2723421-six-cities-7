@@ -26,22 +26,21 @@ export class ImportCommand implements CliCommand {
 
   public async run(...args: string[]): Promise<void> {
     const filePath = args[0];
-    const databaseUri = args[1];
 
     if (!filePath) {
       throw new Error('Не указан путь к TSV-файлу');
     }
 
-    if (!databaseUri) {
-      throw new Error('Не указан адрес MongoDB');
+    await this.databaseClient.connect();
+
+    try {
+      await readOffers(filePath, async (offer) => {
+        const authorId = await this.userService.findOrCreate(offer.author);
+
+        await this.offerService.create(offer, authorId);
+      });
+    } finally {
+      await this.databaseClient.disconnect();
     }
-
-    await this.databaseClient.connect(databaseUri);
-
-    await readOffers(filePath, async (offer) => {
-      const authorId = await this.userService.findOrCreate(offer.author);
-
-      await this.offerService.create(offer, authorId);
-    });
   }
 }
