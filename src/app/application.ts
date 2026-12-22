@@ -11,6 +11,8 @@ import { ExceptionFilter } from '../shared/errors/exception-filter.js';
 import asyncHandler from 'express-async-handler';
 import { authenticate } from '../shared/modules/user/auth.js';
 
+import cors from 'cors';
+
 @injectable()
 export class Application {
   private readonly expressApp: Express = express();
@@ -36,11 +38,18 @@ export class Application {
   ) {}
 
   private registerMiddleware(): void {
+    this.expressApp.use(cors());
+
     this.expressApp.use(express.json());
 
     this.expressApp.use(
       '/upload',
       express.static(this.config.getUploadDirectory())
+    );
+
+    this.expressApp.use(
+      '/static',
+      express.static('static')
     );
 
     this.expressApp.use(asyncHandler(authenticate));

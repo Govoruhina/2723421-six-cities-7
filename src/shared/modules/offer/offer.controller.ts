@@ -188,7 +188,26 @@ export class OfferController extends Controller {
     req: Request,
     res: Response
   ): Promise<void> {
-    const limit = Number(req.query.limit ?? 60);
+    const rawLimit = req.query.limit;
+
+    if (
+      rawLimit !== undefined &&
+      (typeof rawLimit !== 'string' || !/^\d+$/.test(rawLimit))
+    ) {
+      throw new HttpError(
+        StatusCodes.BAD_REQUEST,
+        'Некорректное количество предложений'
+      );
+    }
+
+    const limit = Number(rawLimit ?? 60);
+
+    if (!Number.isSafeInteger(limit) || limit <= 0) {
+      throw new HttpError(
+        StatusCodes.BAD_REQUEST,
+        'Некорректное количество предложений'
+      );
+    }
 
     const offers = await this.offerService.find(limit);
 

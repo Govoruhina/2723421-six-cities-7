@@ -1,5 +1,6 @@
 import {
   IsString,
+  IsObject,
   Length,
   IsIn,
   IsBoolean,
@@ -101,6 +102,7 @@ export class CreateOfferDto {
   public amenities!: Amenity[];
 
   @IsDefined()
+  @IsObject()
   @ValidateNested()
   @Type(() => LocationDto)
   public location!: LocationDto;

@@ -1,14 +1,11 @@
 openapi: 3.0.3
-
 info:
   title: Six Cities API
   version: 1.0.0
   description: REST API сервиса «Шесть городов»
-
 servers:
   - url: http://localhost:4000
     description: Локальный сервер
-
 paths:
   /users:
     post:
@@ -36,6 +33,8 @@ paths:
                   format: email
                 avatar:
                   type: string
+                  pattern: \.(jpg|png)$
+                  nullable: true
                 password:
                   type: string
                   minLength: 6
@@ -45,6 +44,7 @@ paths:
                   enum:
                     - regular
                     - pro
+              additionalProperties: false
       responses:
         '201':
           description: Пользователь успешно создан
@@ -54,9 +54,31 @@ paths:
                 $ref: '#/components/schemas/User'
         '400':
           description: Ошибка валидации данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '409':
           description: Пользователь с таким email уже существует
-
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Пользователь уже авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - {}
+        - bearerAuth: []
   /login:
     post:
       summary: Вход пользователя
@@ -77,6 +99,9 @@ paths:
                   format: email
                 password:
                   type: string
+                  minLength: 6
+                  maxLength: 12
+              additionalProperties: false
       responses:
         '200':
           description: Пользователь успешно авторизован
@@ -89,7 +114,23 @@ paths:
                     type: string
         '401':
           description: Неверный email или пароль
-
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: Ошибка валидации данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
     get:
       summary: Проверка состояния пользователя
       tags:
@@ -103,13 +144,25 @@ paths:
                 $ref: '#/components/schemas/User'
         '401':
           description: Пользователь не авторизован
-
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
   /offers:
     get:
       summary: Получение списка предложений
-      description: >
-        Возвращает список предложений, отсортированный по дате публикации
-        по убыванию. По умолчанию возвращается не более 60 предложений.
+      description: 'Возвращает список предложений, отсортированный по дате публикации по убыванию. По
+        умолчанию возвращается не более 60 предложений.
+
+        '
       tags:
         - Offers
       parameters:
@@ -119,6 +172,7 @@ paths:
           schema:
             type: integer
             default: 60
+            minimum: 1
       responses:
         '200':
           description: Список предложений успешно получен
@@ -128,7 +182,21 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/OfferShort'
-
+        '400':
+          description: Некорректный параметр запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - {}
+        - bearerAuth: []
     post:
       summary: Создание нового предложения
       tags:
@@ -148,9 +216,24 @@ paths:
                 $ref: '#/components/schemas/Offer'
         '400':
           description: Ошибка валидации данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           description: Пользователь не авторизован
-
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
   /offers/{offerId}:
     get:
       summary: Получение подробной информации о предложении
@@ -162,6 +245,7 @@ paths:
           required: true
           schema:
             type: string
+            pattern: ^[a-fA-F0-9]{24}$
       responses:
         '200':
           description: Предложение успешно получено
@@ -171,7 +255,25 @@ paths:
                 $ref: '#/components/schemas/Offer'
         '404':
           description: Предложение не найдено
-
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: Некорректный идентификатор или данные запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - {}
+        - bearerAuth: []
     patch:
       summary: Редактирование предложения
       tags:
@@ -182,6 +284,7 @@ paths:
           required: true
           schema:
             type: string
+            pattern: ^[a-fA-F0-9]{24}$
       requestBody:
         required: true
         content:
@@ -197,13 +300,36 @@ paths:
                 $ref: '#/components/schemas/Offer'
         '400':
           description: Ошибка валидации данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           description: Пользователь не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '403':
           description: Пользователь не может редактировать чужое предложение
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: Предложение не найдено
-
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
     delete:
       summary: Удаление предложения
       tags:
@@ -214,22 +340,49 @@ paths:
           required: true
           schema:
             type: string
+            pattern: ^[a-fA-F0-9]{24}$
       responses:
         '204':
           description: Предложение успешно удалено
         '401':
           description: Пользователь не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '403':
           description: Пользователь не может удалить чужое предложение
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: Предложение не найдено
-
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: Некорректный идентификатор или данные запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
   /offers/premium:
     get:
       summary: Получение премиальных предложений для города
-      description: >
-        Возвращает не более трёх премиальных предложений,
-        отсортированных по дате публикации по убыванию.
+      description: 'Возвращает не более трёх премиальных предложений, отсортированных по дате публикации
+        по убыванию.
+
+        '
       tags:
         - Offers
       parameters:
@@ -255,7 +408,21 @@ paths:
                 maxItems: 3
                 items:
                   $ref: '#/components/schemas/OfferShort'
-
+        '400':
+          description: Некорректный параметр запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - {}
+        - bearerAuth: []
   /offers/favorites:
     get:
       summary: Получение избранных предложений
@@ -272,7 +439,18 @@ paths:
                   $ref: '#/components/schemas/OfferShort'
         '401':
           description: Пользователь не авторизован
-
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
   /offers/{offerId}/favorite:
     post:
       summary: Добавление предложения в избранное
@@ -284,14 +462,47 @@ paths:
           required: true
           schema:
             type: string
+            pattern: ^[a-fA-F0-9]{24}$
       responses:
         '200':
           description: Предложение добавлено в избранное
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - isFavorite
+                properties:
+                  isFavorite:
+                    type: boolean
+                    enum:
+                      - true
         '401':
           description: Пользователь не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: Предложение не найдено
-
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: Некорректный идентификатор или данные запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
     delete:
       summary: Удаление предложения из избранного
       tags:
@@ -302,20 +513,54 @@ paths:
           required: true
           schema:
             type: string
+            pattern: ^[a-fA-F0-9]{24}$
       responses:
         '200':
           description: Предложение удалено из избранного
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - isFavorite
+                properties:
+                  isFavorite:
+                    type: boolean
+                    enum:
+                      - false
         '401':
           description: Пользователь не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: Предложение не найдено
-
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: Некорректный идентификатор или данные запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
   /offers/{offerId}/comments:
     get:
       summary: Получение комментариев к предложению
-      description: >
-        Возвращает не более 50 последних комментариев.
-        Комментарии отсортированы по дате публикации по убыванию.
+      description: 'Возвращает не более 50 последних комментариев. Комментарии отсортированы по дате публикации
+        по убыванию.
+
+        '
       tags:
         - Comments
       parameters:
@@ -324,6 +569,7 @@ paths:
           required: true
           schema:
             type: string
+            pattern: ^[a-fA-F0-9]{24}$
       responses:
         '200':
           description: Список комментариев
@@ -336,7 +582,25 @@ paths:
                   $ref: '#/components/schemas/Comment'
         '404':
           description: Предложение не найдено
-
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: Некорректный идентификатор или данные запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - {}
+        - bearerAuth: []
     post:
       summary: Добавление комментария
       tags:
@@ -347,6 +611,7 @@ paths:
           required: true
           schema:
             type: string
+            pattern: ^[a-fA-F0-9]{24}$
       requestBody:
         required: true
         content:
@@ -374,11 +639,81 @@ paths:
                 $ref: '#/components/schemas/Comment'
         '400':
           description: Ошибка валидации данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           description: Пользователь не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: Предложение не найдено
-
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+  /users/avatar:
+    post:
+      summary: Загрузка аватара пользователя
+      tags:
+        - Users
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - avatar
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                  description: Изображение JPG или PNG
+      responses:
+        '201':
+          description: Аватар загружен
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - avatar
+                properties:
+                  avatar:
+                    type: string
+                    description: Имя загруженного файла
+        '400':
+          description: Файл не передан или имеет недопустимый формат
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Пользователь не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   schemas:
     User:
@@ -387,6 +722,7 @@ components:
         - name
         - email
         - type
+        - avatar
       properties:
         name:
           type: string
@@ -397,15 +733,17 @@ components:
           format: email
         avatar:
           type: string
+          description: Имя загруженного файла или путь к аватару по умолчанию
+          example: /static/default-avatar.svg
         type:
           type: string
           enum:
             - regular
             - pro
-
     OfferShort:
       type: object
       required:
+        - id
         - title
         - price
         - housingType
@@ -417,6 +755,9 @@ components:
         - rating
         - commentCount
       properties:
+        id:
+          type: string
+          pattern: ^[a-fA-F0-9]{24}$
         title:
           type: string
         price:
@@ -443,10 +784,10 @@ components:
           type: number
         commentCount:
           type: integer
-
     Offer:
       type: object
       required:
+        - id
         - title
         - description
         - publicationDate
@@ -465,6 +806,9 @@ components:
         - commentCount
         - location
       properties:
+        id:
+          type: string
+          pattern: ^[a-fA-F0-9]{24}$
         title:
           type: string
           minLength: 10
@@ -546,7 +890,6 @@ components:
               type: number
             longitude:
               type: number
-
     CreateOffer:
       type: object
       required:
@@ -562,6 +905,7 @@ components:
         - price
         - amenities
         - location
+        - rating
       properties:
         title:
           type: string
@@ -613,6 +957,15 @@ components:
           type: array
           items:
             type: string
+            enum:
+              - Breakfast
+              - Air conditioning
+              - Laptop friendly workspace
+              - Baby seat
+              - Washer
+              - Towels
+              - Fridge
+          minItems: 1
         location:
           type: object
           required:
@@ -621,9 +974,19 @@ components:
           properties:
             latitude:
               type: number
+              minimum: -90
+              maximum: 90
             longitude:
               type: number
-
+              minimum: -180
+              maximum: 180
+          additionalProperties: false
+        rating:
+          type: number
+          minimum: 1
+          maximum: 5
+          multipleOf: 0.1
+      additionalProperties: false
     UpdateOffer:
       type: object
       properties:
@@ -637,6 +1000,13 @@ components:
           maxLength: 1024
         city:
           type: string
+          enum:
+            - Paris
+            - Cologne
+            - Brussels
+            - Amsterdam
+            - Hamburg
+            - Dusseldorf
         previewImage:
           type: string
         images:
@@ -649,6 +1019,11 @@ components:
           type: boolean
         housingType:
           type: string
+          enum:
+            - apartment
+            - house
+            - room
+            - hotel
         rooms:
           type: integer
           minimum: 1
@@ -665,22 +1040,43 @@ components:
           type: array
           items:
             type: string
+            enum:
+              - Breakfast
+              - Air conditioning
+              - Laptop friendly workspace
+              - Baby seat
+              - Washer
+              - Towels
+              - Fridge
+          minItems: 1
         location:
           type: object
           properties:
             latitude:
               type: number
+              minimum: -90
+              maximum: 90
             longitude:
               type: number
-
+              minimum: -180
+              maximum: 180
+          required:
+            - latitude
+            - longitude
+          additionalProperties: false
+      additionalProperties: false
     Comment:
       type: object
       required:
+        - id
         - text
         - publicationDate
         - rating
         - author
       properties:
+        id:
+          type: string
+          pattern: ^[a-fA-F0-9]{24}$
         text:
           type: string
           minLength: 5
@@ -694,3 +1090,15 @@ components:
           maximum: 5
         author:
           $ref: '#/components/schemas/User'
+    Error:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
