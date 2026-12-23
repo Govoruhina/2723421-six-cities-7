@@ -13,11 +13,12 @@ import { CommentModel } from '../comment/comment.model.js';
 export class DefaultOfferService implements OfferService {
   public async create(
     dto: CreateOfferDto,
-    authorId: string
+    authorId: string,
+    publicationDate = new Date()
   ): Promise<OfferDocument> {
     const offer = await OfferModel.create({
       ...dto,
-      publicationDate: new Date(),
+      publicationDate,
       isFavorite: false,
       author: authorId,
       commentCount: 0
@@ -97,7 +98,7 @@ export class DefaultOfferService implements OfferService {
           amenities,
           location
         },
-        { new: true }
+        { new: true, runValidators: true }
       )
       .populate('author');
   }

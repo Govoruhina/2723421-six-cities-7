@@ -25,6 +25,7 @@ export class DatabaseClientService implements DatabaseClient {
 
     this.logger.info('Попытка подключения к MongoDB');
 
+    mongoose.set('strictQuery', true);
     await mongoose.connect(databaseUri, {
       serverSelectionTimeoutMS: 5000
     });

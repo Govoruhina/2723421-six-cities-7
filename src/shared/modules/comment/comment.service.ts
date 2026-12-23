@@ -6,6 +6,17 @@ import { CommentEntity } from './comment.entity.js';
 import { CommentModel } from './comment.model.js';
 import { OfferModel } from '../offer/offer.model.js';
 
+function convertToCommentEntity(document: InstanceType<typeof CommentModel>): CommentEntity {
+  return new CommentEntity({
+    id: document._id.toString(),
+    text: document.text,
+    publicationDate: document.publicationDate,
+    rating: document.rating,
+    authorId: document.author.toString(),
+    offerId: document.offerId.toString()
+  });
+}
+
 @injectable()
 export class DefaultCommentService implements CommentService {
   public async create(
@@ -38,14 +49,7 @@ export class DefaultCommentService implements CommentService {
       rating
     });
 
-    return new CommentEntity({
-      id: document._id.toString(),
-      text: document.text,
-      publicationDate: document.publicationDate,
-      rating: document.rating,
-      authorId: document.author.toString(),
-      offerId: document.offerId.toString()
-    });
+    return convertToCommentEntity(document);
   }
 
   public async findByOfferId(
@@ -56,13 +60,6 @@ export class DefaultCommentService implements CommentService {
       .sort({ publicationDate: -1 })
       .limit(50);
 
-    return documents.map((document) => new CommentEntity({
-      id: document._id.toString(),
-      text: document.text,
-      publicationDate: document.publicationDate,
-      rating: document.rating,
-      authorId: document.author.toString(),
-      offerId: document.offerId.toString()
-    }));
+    return documents.map(convertToCommentEntity);
   }
 }

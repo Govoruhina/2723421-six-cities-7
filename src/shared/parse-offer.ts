@@ -3,6 +3,9 @@ import { CITIES } from '../types/city.type.js';
 import { HOUSING_TYPES } from '../types/housing-type.type.js';
 import type { Offer } from '../types/offer.type.js';
 import { USER_TYPES } from '../types/user.type.js';
+import { isImageReference } from './image-reference.js';
+
+const OFFER_TSV_COLUMN_COUNT = 21;
 
 function parseText(
   value: string,
@@ -30,7 +33,7 @@ function parseNumber(
 ): number {
   const number = Number(value);
 
-  if (!Number.isFinite(number)) {
+  if (!value.trim() || !Number.isFinite(number)) {
     throw new Error(`${field}: ожидается число`);
   }
 
@@ -68,6 +71,12 @@ function parseChoice<T extends string>(
 }
 
 export function parseOffer(line: string): Offer {
+  const columns = line.split('\t');
+
+  if (columns.length !== OFFER_TSV_COLUMN_COUNT) {
+    throw new Error(`Ожидается ${OFFER_TSV_COLUMN_COUNT} столбец TSV`);
+  }
+
   const [
     title,
     description,
@@ -90,7 +99,7 @@ export function parseOffer(line: string): Offer {
     authorType,
     latitude,
     longitude
-  ] = line.split('\t');
+  ] = columns;
 
   const parsedPublicationDate = new Date(publicationDate);
 
@@ -98,19 +107,24 @@ export function parseOffer(line: string): Offer {
     throw new Error('Некорректная дата публикации');
   }
 
-  const parsedImages = images
-    .split(';')
-    .map((image) => image.trim());
+  const imageReferences = images.split(';');
 
-  if (
-    parsedImages.length !== 6 ||
-        parsedImages.some((image) => image === '')
-  ) {
+  if (imageReferences.length !== 6) {
     throw new Error('Фотографии: должно быть ровно 6 изображений');
   }
 
-  if (!previewImage.trim()) {
-    throw new Error('Превью изображения не должно быть пустым');
+  const parsedImages = imageReferences.map((reference) => {
+    const image = reference.trim();
+
+    if (!isImageReference(image)) {
+      throw new Error('Некорректная ссылка или путь к фотографии');
+    }
+
+    return image;
+  });
+
+  if (!isImageReference(previewImage.trim())) {
+    throw new Error('Некорректная ссылка или путь к превью');
   }
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authorEmail)) {
@@ -145,7 +159,7 @@ export function parseOffer(line: string): Offer {
     housingType: parseChoice(housingType, HOUSING_TYPES, 'Тип жилья'),
     rooms: parseNumber(rooms, 'Количество комнат', 1, 8, true),
     guests: parseNumber(guests, 'Количество гостей', 1, 10, true),
-    price: parseNumber(price, 'Стоимость аренды', 100, 100000),
+    price: parseNumber(price, 'Стоимость аренды', 100, 100000, true),
     amenities: amenities
       .split(';')
       .map((amenity) =>

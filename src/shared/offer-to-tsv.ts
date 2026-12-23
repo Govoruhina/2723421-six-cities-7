@@ -1,6 +1,6 @@
 import type { Offer } from '../types/offer.type.js';
 
-export function offerToTsv(offer: Offer): string {
+export function convertOfferToTsv(offer: Offer): string {
   return [
     offer.title,
     offer.description,

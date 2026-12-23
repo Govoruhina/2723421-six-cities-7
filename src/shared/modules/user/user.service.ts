@@ -9,6 +9,16 @@ import { UserEntity } from './user.entity.js';
 import { UserModel } from './user.model.js';
 import type { CreateUserDto } from './dto/create-user.dto.js';
 
+function convertToUserEntity(document: InstanceType<typeof UserModel>): UserEntity {
+  return new UserEntity({
+    name: document.name,
+    email: document.email,
+    avatar: document.avatar,
+    password: document.password,
+    type: document.type
+  });
+}
+
 @injectable()
 export class DefaultUserService implements UserService {
   constructor(
@@ -70,13 +80,7 @@ export class DefaultUserService implements UserService {
       password: this.hashPassword(dto.password)
     });
 
-    return new UserEntity({
-      name: document.name,
-      email: document.email,
-      avatar: document.avatar,
-      password: document.password,
-      type: document.type
-    });
+    return convertToUserEntity(document);
   }
 
   public async findByEmail(email: string): Promise<UserEntity | null> {
@@ -86,13 +90,7 @@ export class DefaultUserService implements UserService {
       return null;
     }
 
-    return new UserEntity({
-      name: document.name,
-      email: document.email,
-      avatar: document.avatar,
-      password: document.password,
-      type: document.type
-    });
+    return convertToUserEntity(document);
   }
 
   public async findOrCreate(user: UserEntity): Promise<string> {
@@ -101,6 +99,13 @@ export class DefaultUserService implements UserService {
     });
 
     if (existedUser !== null) {
+      if (!existedUser.avatar && user.avatar) {
+        await UserModel.updateOne(
+          { _id: existedUser._id, avatar: existedUser.avatar ?? null },
+          { avatar: user.avatar }
+        );
+      }
+
       return existedUser._id.toString();
     }
 
@@ -119,13 +124,7 @@ export class DefaultUserService implements UserService {
       return null;
     }
 
-    return new UserEntity({
-      name: document.name,
-      email: document.email,
-      avatar: document.avatar,
-      password: document.password,
-      type: document.type
-    });
+    return convertToUserEntity(document);
   }
 
   public async exists(id: string): Promise<boolean> {

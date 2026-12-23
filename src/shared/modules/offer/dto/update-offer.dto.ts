@@ -1,115 +1,41 @@
-import {
-  ValidateIf,
-  IsObject,
-  IsString,
-  Length,
-  IsIn,
-  IsBoolean,
-  IsInt,
-  IsArray,
-  ArrayMinSize,
-  ArrayMaxSize,
-  Min,
-  Max,
-  IsNumber,
-  ValidateNested
-} from 'class-validator';
+import { ValidateIf } from 'class-validator';
 
-import { Type } from 'class-transformer';
+import { OfferFieldsDto } from './offer-fields.dto.js';
 
-import type { Amenity } from '../../../../types/amenity.type.js';
-import type { City } from '../../../../types/city.type.js';
-import type { HousingType } from '../../../../types/housing-type.type.js';
-import type { Location } from '../../../../types/location.type.js';
-
-class LocationDto implements Location {
-  @IsNumber()
-  @Min(-90)
-  @Max(90)
-  public latitude!: number;
-
-  @IsNumber()
-  @Min(-180)
-  @Max(180)
-  public longitude!: number;
-}
-
-export class UpdateOfferDto {
+export class UpdateOfferDto extends OfferFieldsDto {
   @ValidateIf((_, value) => value !== undefined)
-  @IsString()
-  @Length(10, 100)
-  public title?: string;
+  declare public title?: OfferFieldsDto['title'];
 
   @ValidateIf((_, value) => value !== undefined)
-  @IsString()
-  @Length(20, 1024)
-  public description?: string;
+  declare public description?: OfferFieldsDto['description'];
 
   @ValidateIf((_, value) => value !== undefined)
-  @IsIn([
-    'Paris',
-    'Cologne',
-    'Brussels',
-    'Amsterdam',
-    'Hamburg',
-    'Dusseldorf'
-  ])
-  public city?: City;
+  declare public city?: OfferFieldsDto['city'];
 
   @ValidateIf((_, value) => value !== undefined)
-  @IsString()
-  public previewImage?: string;
+  declare public previewImage?: OfferFieldsDto['previewImage'];
 
   @ValidateIf((_, value) => value !== undefined)
-  @IsArray()
-  @ArrayMinSize(6)
-  @ArrayMaxSize(6)
-  @IsString({ each: true })
-  public images?: string[];
+  declare public images?: OfferFieldsDto['images'];
 
   @ValidateIf((_, value) => value !== undefined)
-  @IsBoolean()
-  public isPremium?: boolean;
+  declare public isPremium?: OfferFieldsDto['isPremium'];
 
   @ValidateIf((_, value) => value !== undefined)
-  @IsIn(['apartment', 'house', 'room', 'hotel'])
-  public housingType?: HousingType;
+  declare public housingType?: OfferFieldsDto['housingType'];
 
   @ValidateIf((_, value) => value !== undefined)
-  @IsInt()
-  @Min(1)
-  @Max(8)
-  public rooms?: number;
+  declare public rooms?: OfferFieldsDto['rooms'];
 
   @ValidateIf((_, value) => value !== undefined)
-  @IsInt()
-  @Min(1)
-  @Max(10)
-  public guests?: number;
+  declare public guests?: OfferFieldsDto['guests'];
 
   @ValidateIf((_, value) => value !== undefined)
-  @IsInt()
-  @Min(100)
-  @Max(100000)
-  public price?: number;
+  declare public price?: OfferFieldsDto['price'];
 
   @ValidateIf((_, value) => value !== undefined)
-  @IsArray()
-  @ArrayMinSize(1)
-  @IsIn([
-    'Breakfast',
-    'Air conditioning',
-    'Laptop friendly workspace',
-    'Baby seat',
-    'Washer',
-    'Towels',
-    'Fridge'
-  ], { each: true })
-  public amenities?: Amenity[];
+  declare public amenities?: OfferFieldsDto['amenities'];
 
   @ValidateIf((_, value) => value !== undefined)
-  @IsObject()
-  @ValidateNested()
-  @Type(() => LocationDto)
-  public location?: LocationDto;
+  declare public location?: OfferFieldsDto['location'];
 }

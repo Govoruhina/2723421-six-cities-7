@@ -7,7 +7,8 @@ import type { DocumentExists } from '../../middleware/document-exists.interface.
 export interface OfferService extends DocumentExists {
   create(
     dto: CreateOfferDto,
-    authorId: string
+    authorId: string,
+    publicationDate?: Date
   ): Promise<OfferDocument>;
 
   findById(id: string): Promise<OfferDocument | null>;

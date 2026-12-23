@@ -1,11 +1,9 @@
 import { inject, injectable } from 'inversify';
 import type { Request, Response } from 'express';
 import { plainToInstance } from 'class-transformer';
-import { StatusCodes } from 'http-status-codes';
 
 import { Controller } from '../../controller/controller.js';
 import { HttpMethod } from '../../controller/http-method.enum.js';
-import { HttpError } from '../../errors/http-error.js';
 import { Component } from '../../../types/component.enum.js';
 
 import type { CommentService } from './comment.service.interface.js';
@@ -19,7 +17,7 @@ import { ValidateObjectIdMiddleware } from '../../middleware/validate-object-id.
 import { ValidateDtoMiddleware } from '../../middleware/validate-dto.middleware.js';
 import { DocumentExistsMiddleware } from '../../middleware/document-exists.middleware.js';
 
-import { PrivateRouteMiddleware } from '../../middleware/private-route.middleware.js';
+import { getAuthenticatedUserId, PrivateRouteMiddleware } from '../../middleware/private-route.middleware.js';
 
 @injectable()
 export class CommentController extends Controller {
@@ -38,7 +36,7 @@ export class CommentController extends Controller {
     this.addRoute({
       path: '/:offerId/comments',
       method: HttpMethod.Get,
-      handler: this.index.bind(this),
+      handler: this.getComments.bind(this),
       middlewares: [
         new ValidateObjectIdMiddleware('offerId'),
         new DocumentExistsMiddleware(
@@ -50,7 +48,7 @@ export class CommentController extends Controller {
     this.addRoute({
       path: '/:offerId/comments',
       method: HttpMethod.Post,
-      handler: this.create.bind(this),
+      handler: this.createComment.bind(this),
       middlewares: [
         new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
@@ -62,7 +60,7 @@ export class CommentController extends Controller {
     });
   }
 
-  private async toRdo(
+  private async convertToCommentRdo(
     comment: CommentEntity
   ): Promise<CommentRdo> {
     const author = await this.userService.findById(
@@ -79,7 +77,7 @@ export class CommentController extends Controller {
     );
   }
 
-  public async index(
+  public async getComments(
     req: Request,
     res: Response
   ): Promise<void> {
@@ -90,25 +88,18 @@ export class CommentController extends Controller {
     );
 
     const response = await Promise.all(
-      comments.map((comment) => this.toRdo(comment))
+      comments.map((comment) => this.convertToCommentRdo(comment))
     );
 
-    this.ok(res, response);
+    this.sendOk(res, response);
   }
 
-  public async create(
+  public async createComment(
     req: Request,
     res: Response
   ): Promise<void> {
     const { offerId } = req.params;
-    const userId = res.locals.userId;
-
-    if (typeof userId !== 'string') {
-      throw new HttpError(
-        StatusCodes.UNAUTHORIZED,
-        'Пользователь не авторизован'
-      );
-    }
+    const userId = getAuthenticatedUserId(res);
 
     const dto: CreateCommentDto = req.body;
 
@@ -118,6 +109,6 @@ export class CommentController extends Controller {
       offerId
     );
 
-    this.created(res, await this.toRdo(comment));
+    this.sendCreated(res, await this.convertToCommentRdo(comment));
   }
 }

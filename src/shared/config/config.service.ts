@@ -5,11 +5,7 @@ import validator from 'convict-format-with-validator';
 
 import type { Config } from './config.interface.js';
 
-dotenv.config();
-
-convict.addFormats(validator);
-
-const requiredVariables = [
+const REQUIRED_VARIABLES = [
   'PORT',
   'DB_HOST',
   'DB_PORT',
@@ -18,6 +14,9 @@ const requiredVariables = [
   'JWT_SECRET',
   'UPLOAD_DIRECTORY'
 ];
+
+dotenv.config({ quiet: true });
+convict.addFormats(validator);
 
 const configSchema = convict({
   port: {
@@ -55,7 +54,7 @@ const configSchema = convict({
     default: ''
   },
 
-  UPLOAD_DIRECTORY: {
+  uploadDirectory: {
     doc: 'Директория для хранения загруженных файлов',
     format: String,
     env: 'UPLOAD_DIRECTORY',
@@ -63,20 +62,18 @@ const configSchema = convict({
   }
 });
 
-configSchema.validate({
-  allowed: 'strict'
-});
-
 @injectable()
 export class ConfigService implements Config {
   constructor() {
-    for (const variable of requiredVariables) {
+    for (const variable of REQUIRED_VARIABLES) {
       if (!process.env[variable]?.trim()) {
         throw new Error(
           `Переменная окружения ${variable} не задана`
         );
       }
     }
+
+    configSchema.validate({ allowed: 'strict' });
   }
 
   public getPort(): number {
@@ -100,6 +97,6 @@ export class ConfigService implements Config {
   }
 
   public getUploadDirectory(): string {
-    return configSchema.get('UPLOAD_DIRECTORY');
+    return configSchema.get('uploadDirectory');
   }
 }

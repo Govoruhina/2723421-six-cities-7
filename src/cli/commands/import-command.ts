@@ -35,9 +35,14 @@ export class ImportCommand implements CliCommand {
 
     try {
       await readOffers(filePath, async (offer) => {
-        const authorId = await this.userService.findOrCreate(offer.author);
+        const { author, publicationDate, ...offerFields } = offer;
+        const { avatarUrl, ...userFields } = author;
+        const authorId = await this.userService.findOrCreate({
+          ...userFields,
+          avatar: avatarUrl
+        });
 
-        await this.offerService.create(offer, authorId);
+        await this.offerService.create(offerFields, authorId, publicationDate);
       });
     } finally {
       await this.databaseClient.disconnect();
