@@ -926,12 +926,16 @@ components:
             - Dusseldorf
         previewImage:
           type: string
+          minLength: 1
+          description: HTTP(S) URL или локальный путь к изображению
         images:
           type: array
           minItems: 6
           maxItems: 6
           items:
             type: string
+            minLength: 1
+            description: HTTP(S) URL или локальный путь к изображению
         isPremium:
           type: boolean
         housingType:
@@ -1009,12 +1013,16 @@ components:
             - Dusseldorf
         previewImage:
           type: string
+          minLength: 1
+          description: HTTP(S) URL или локальный путь к изображению
         images:
           type: array
           minItems: 6
           maxItems: 6
           items:
             type: string
+            minLength: 1
+            description: HTTP(S) URL или локальный путь к изображению
         isPremium:
           type: boolean
         housingType:

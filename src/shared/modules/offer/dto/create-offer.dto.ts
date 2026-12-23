@@ -1,109 +1,23 @@
-import {
-  IsString,
-  IsObject,
-  Length,
-  IsIn,
-  IsBoolean,
-  IsNumber,
-  IsInt,
-  IsArray,
-  ArrayMinSize,
-  ArrayMaxSize,
-  Min,
-  Max,
-  ValidateNested,
-  IsDefined
-} from 'class-validator';
+import { IsNumber, Min, Max } from 'class-validator';
 
-import { Type } from 'class-transformer';
+import { OfferFieldsDto } from './offer-fields.dto.js';
 
-import type { Amenity } from '../../../../types/amenity.type.js';
-import type { City } from '../../../../types/city.type.js';
-import type { HousingType } from '../../../../types/housing-type.type.js';
-import type { Location } from '../../../../types/location.type.js';
-
-class LocationDto implements Location {
-  @IsNumber()
-  @Min(-90)
-  @Max(90)
-  public latitude!: number;
-
-  @IsNumber()
-  @Min(-180)
-  @Max(180)
-  public longitude!: number;
-}
-
-export class CreateOfferDto {
-  @IsString()
-  @Length(10, 100)
-  public title!: string;
-
-  @IsString()
-  @Length(20, 1024)
-  public description!: string;
-
-  @IsIn([
-    'Paris',
-    'Cologne',
-    'Brussels',
-    'Amsterdam',
-    'Hamburg',
-    'Dusseldorf'
-  ])
-  public city!: City;
-
-  @IsString()
-  public previewImage!: string;
-
-  @IsArray()
-  @ArrayMinSize(6)
-  @ArrayMaxSize(6)
-  @IsString({ each: true })
-  public images!: string[];
-
-  @IsBoolean()
-  public isPremium!: boolean;
+export class CreateOfferDto extends OfferFieldsDto {
+  declare public title: NonNullable<OfferFieldsDto['title']>;
+  declare public description: NonNullable<OfferFieldsDto['description']>;
+  declare public city: NonNullable<OfferFieldsDto['city']>;
+  declare public previewImage: NonNullable<OfferFieldsDto['previewImage']>;
+  declare public images: NonNullable<OfferFieldsDto['images']>;
+  declare public isPremium: NonNullable<OfferFieldsDto['isPremium']>;
+  declare public housingType: NonNullable<OfferFieldsDto['housingType']>;
+  declare public rooms: NonNullable<OfferFieldsDto['rooms']>;
+  declare public guests: NonNullable<OfferFieldsDto['guests']>;
+  declare public price: NonNullable<OfferFieldsDto['price']>;
+  declare public amenities: NonNullable<OfferFieldsDto['amenities']>;
+  declare public location: NonNullable<OfferFieldsDto['location']>;
 
   @IsNumber({ maxDecimalPlaces: 1 })
   @Min(1)
   @Max(5)
   public rating!: number;
-
-  @IsIn(['apartment', 'house', 'room', 'hotel'])
-  public housingType!: HousingType;
-
-  @IsInt()
-  @Min(1)
-  @Max(8)
-  public rooms!: number;
-
-  @IsInt()
-  @Min(1)
-  @Max(10)
-  public guests!: number;
-
-  @IsInt()
-  @Min(100)
-  @Max(100000)
-  public price!: number;
-
-  @IsArray()
-  @ArrayMinSize(1)
-  @IsIn([
-    'Breakfast',
-    'Air conditioning',
-    'Laptop friendly workspace',
-    'Baby seat',
-    'Washer',
-    'Towels',
-    'Fridge'
-  ], { each: true })
-  public amenities!: Amenity[];
-
-  @IsDefined()
-  @IsObject()
-  @ValidateNested()
-  @Type(() => LocationDto)
-  public location!: LocationDto;
 }

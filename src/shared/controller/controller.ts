@@ -31,21 +31,21 @@ export abstract class Controller implements ControllerInterface {
     res.status(statusCode).json(data);
   }
 
-  protected ok(
+  protected sendOk(
     res: Response,
     data: unknown
   ): void {
     this.send(res, StatusCodes.OK, data);
   }
 
-  protected created(
+  protected sendCreated(
     res: Response,
     data: unknown
   ): void {
     this.send(res, StatusCodes.CREATED, data);
   }
 
-  protected noContent(res: Response): void {
+  protected sendNoContent(res: Response): void {
     res.status(StatusCodes.NO_CONTENT).end();
   }
 }

@@ -2,7 +2,7 @@ import { CityLocation } from './const';
 import type { ApiUser, ApiOffer, ApiShortOffer, ApiComment } from './types/api.types';
 import type { Offer, User, Comment } from './types/types';
 
-const BACKEND_URL = 'http://localhost:4000';
+import { BACKEND_URL } from './config';
 
 const adaptImage = (image: string): string => {
   if (image.startsWith('http://') || image.startsWith('https://')) {

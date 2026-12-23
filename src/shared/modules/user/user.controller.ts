@@ -19,7 +19,7 @@ import type { Config } from '../../config/config.interface.js';
 
 import { UploadFileMiddleware } from '../../middleware/upload-file.middleware.js';
 import { ValidateDtoMiddleware } from '../../middleware/validate-dto.middleware.js';
-import { PrivateRouteMiddleware } from '../../middleware/private-route.middleware.js';
+import { getAuthenticatedUserId, PrivateRouteMiddleware } from '../../middleware/private-route.middleware.js';
 
 @injectable()
 export class UserController extends Controller {
@@ -35,7 +35,7 @@ export class UserController extends Controller {
     this.addRoute({
       path: '/users',
       method: HttpMethod.Post,
-      handler: this.create.bind(this),
+      handler: this.createUser.bind(this),
       middlewares: [
         new ValidateDtoMiddleware(CreateUserDto)
       ]
@@ -73,7 +73,7 @@ export class UserController extends Controller {
     });
   }
 
-  public async create(
+  public async createUser(
     req: Request,
     res: Response
   ): Promise<void> {
@@ -104,7 +104,7 @@ export class UserController extends Controller {
       { excludeExtraneousValues: true }
     );
 
-    this.created(res, response);
+    this.sendCreated(res, response);
   }
 
   public async login(
@@ -122,7 +122,7 @@ export class UserController extends Controller {
       );
     }
 
-    this.ok(res, {
+    this.sendOk(res, {
       token: createToken(user.email)
     });
   }
@@ -131,14 +131,7 @@ export class UserController extends Controller {
     _req: Request,
     res: Response
   ): Promise<void> {
-    const userId = res.locals.userId;
-
-    if (typeof userId !== 'string') {
-      throw new HttpError(
-        StatusCodes.UNAUTHORIZED,
-        'Пользователь не авторизован'
-      );
-    }
+    const userId = getAuthenticatedUserId(res);
 
     const user = await this.userService.findById(userId);
 
@@ -155,21 +148,14 @@ export class UserController extends Controller {
       { excludeExtraneousValues: true }
     );
 
-    this.ok(res, response);
+    this.sendOk(res, response);
   }
 
   public async uploadAvatar(
     req: Request,
     res: Response
   ): Promise<void> {
-    const userId = res.locals.userId;
-
-    if (typeof userId !== 'string') {
-      throw new HttpError(
-        StatusCodes.UNAUTHORIZED,
-        'Пользователь не авторизован'
-      );
-    }
+    const userId = getAuthenticatedUserId(res);
 
     if (!req.file) {
       throw new HttpError(
@@ -183,7 +169,7 @@ export class UserController extends Controller {
       req.file.filename
     );
 
-    this.created(res, {
+    this.sendCreated(res, {
       avatar: req.file.filename
     });
   }

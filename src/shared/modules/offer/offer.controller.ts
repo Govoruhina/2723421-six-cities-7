@@ -6,6 +6,7 @@ import { StatusCodes } from 'http-status-codes';
 import { Controller } from '../../controller/controller.js';
 import { HttpMethod } from '../../controller/http-method.enum.js';
 import { HttpError } from '../../errors/http-error.js';
+import { CITIES } from '../../../types/city.type.js';
 import { Component } from '../../../types/component.enum.js';
 
 import type { OfferService } from './offer.service.interface.js';
@@ -20,7 +21,16 @@ import { ValidateObjectIdMiddleware } from '../../middleware/validate-object-id.
 import { ValidateDtoMiddleware } from '../../middleware/validate-dto.middleware.js';
 
 import { DocumentExistsMiddleware } from '../../middleware/document-exists.middleware.js';
-import { PrivateRouteMiddleware } from '../../middleware/private-route.middleware.js';
+import { getAuthenticatedUserId, PrivateRouteMiddleware } from '../../middleware/private-route.middleware.js';
+
+function serializeOffer(offer: OfferDocument, userId?: string) {
+  return {
+    ...offer.toJSON(),
+    id: offer._id.toString(),
+    isFavorite: userId !== undefined &&
+      (offer.favoriteUserIds ?? []).includes(userId)
+  };
+}
 
 @injectable()
 export class OfferController extends Controller {
@@ -33,13 +43,13 @@ export class OfferController extends Controller {
     this.addRoute({
       path: '/',
       method: HttpMethod.Get,
-      handler: this.index.bind(this)
+      handler: this.getOffers.bind(this)
     });
 
     this.addRoute({
       path: '/',
       method: HttpMethod.Post,
-      handler: this.create.bind(this),
+      handler: this.createOffer.bind(this),
       middlewares: [
         new PrivateRouteMiddleware(),
         new ValidateDtoMiddleware(CreateOfferDto)
@@ -49,13 +59,13 @@ export class OfferController extends Controller {
     this.addRoute({
       path: '/premium',
       method: HttpMethod.Get,
-      handler: this.premium.bind(this)
+      handler: this.getPremiumOffers.bind(this)
     });
 
     this.addRoute({
       path: '/favorites',
       method: HttpMethod.Get,
-      handler: this.favorites.bind(this),
+      handler: this.getFavoriteOffers.bind(this),
       middlewares: [
         new PrivateRouteMiddleware()
       ]
@@ -64,7 +74,7 @@ export class OfferController extends Controller {
     this.addRoute({
       path: '/:offerId',
       method: HttpMethod.Get,
-      handler: this.show.bind(this),
+      handler: this.getOffer.bind(this),
       middlewares: [
         new ValidateObjectIdMiddleware('offerId'),
         new DocumentExistsMiddleware(
@@ -76,7 +86,7 @@ export class OfferController extends Controller {
     this.addRoute({
       path: '/:offerId',
       method: HttpMethod.Patch,
-      handler: this.update.bind(this),
+      handler: this.updateOffer.bind(this),
       middlewares: [
         new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
@@ -90,7 +100,7 @@ export class OfferController extends Controller {
     this.addRoute({
       path: '/:offerId',
       method: HttpMethod.Delete,
-      handler: this.delete.bind(this),
+      handler: this.deleteOffer.bind(this),
       middlewares: [
         new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
@@ -127,49 +137,26 @@ export class OfferController extends Controller {
     });
   }
 
-  private toShortRdo(
+  private convertToShortRdos(
     offers: OfferDocument[],
     userId?: string
   ): OfferShortRdo[] {
     return plainToInstance(
       OfferShortRdo,
-      offers.map((offer) => ({
-        ...offer.toJSON(),
-        id: offer._id.toString(),
-        isFavorite: userId !== undefined &&
-          (offer.favoriteUserIds ?? []).includes(userId)
-      })),
+      offers.map((offer) => serializeOffer(offer, userId)),
       { excludeExtraneousValues: true }
     );
   }
 
-  private toRdo(
+  private convertToOfferRdo(
     offer: OfferDocument,
     userId?: string
   ): OfferRdo {
     return plainToInstance(
       OfferRdo,
-      {
-        ...offer.toJSON(),
-        id: offer._id.toString(),
-        isFavorite: userId !== undefined &&
-          (offer.favoriteUserIds ?? []).includes(userId)
-      },
+      serializeOffer(offer, userId),
       { excludeExtraneousValues: true }
     );
-  }
-
-  private getUserId(res: Response): string {
-    const userId = res.locals.userId;
-
-    if (typeof userId !== 'string') {
-      throw new HttpError(
-        StatusCodes.UNAUTHORIZED,
-        'Пользователь не авторизован'
-      );
-    }
-
-    return userId;
   }
 
   private async checkOwner(
@@ -184,7 +171,7 @@ export class OfferController extends Controller {
     }
   }
 
-  public async index(
+  public async getOffers(
     req: Request,
     res: Response
   ): Promise<void> {
@@ -211,13 +198,13 @@ export class OfferController extends Controller {
 
     const offers = await this.offerService.find(limit);
 
-    this.ok(
+    this.sendOk(
       res,
-      this.toShortRdo(offers, res.locals.userId)
+      this.convertToShortRdos(offers, res.locals.userId)
     );
   }
 
-  public async show(
+  public async getOffer(
     req: Request,
     res: Response
   ): Promise<void> {
@@ -232,17 +219,17 @@ export class OfferController extends Controller {
       );
     }
 
-    this.ok(
+    this.sendOk(
       res,
-      this.toRdo(offer, res.locals.userId)
+      this.convertToOfferRdo(offer, res.locals.userId)
     );
   }
 
-  public async create(
+  public async createOffer(
     req: Request,
     res: Response
   ): Promise<void> {
-    const userId = this.getUserId(res);
+    const userId = getAuthenticatedUserId(res);
     const dto: CreateOfferDto = req.body;
 
     const offer = await this.offerService.create(
@@ -250,14 +237,14 @@ export class OfferController extends Controller {
       userId
     );
 
-    this.created(res, this.toRdo(offer, userId));
+    this.sendCreated(res, this.convertToOfferRdo(offer, userId));
   }
 
-  public async update(
+  public async updateOffer(
     req: Request,
     res: Response
   ): Promise<void> {
-    const userId = this.getUserId(res);
+    const userId = getAuthenticatedUserId(res);
     const { offerId } = req.params;
 
     await this.checkOwner(offerId, userId);
@@ -276,37 +263,30 @@ export class OfferController extends Controller {
       );
     }
 
-    this.ok(res, this.toRdo(offer, userId));
+    this.sendOk(res, this.convertToOfferRdo(offer, userId));
   }
 
-  public async delete(
+  public async deleteOffer(
     req: Request,
     res: Response
   ): Promise<void> {
-    const userId = this.getUserId(res);
+    const userId = getAuthenticatedUserId(res);
     const { offerId } = req.params;
 
     await this.checkOwner(offerId, userId);
 
     await this.offerService.deleteById(offerId);
 
-    this.noContent(res);
+    this.sendNoContent(res);
   }
 
-  public async premium(
+  public async getPremiumOffers(
     req: Request,
     res: Response
   ): Promise<void> {
-    const city = req.query.city;
+    const city = CITIES.find((name) => name === req.query.city);
 
-    if (
-      city !== 'Paris' &&
-      city !== 'Cologne' &&
-      city !== 'Brussels' &&
-      city !== 'Amsterdam' &&
-      city !== 'Hamburg' &&
-      city !== 'Dusseldorf'
-    ) {
+    if (city === undefined) {
       throw new HttpError(
         StatusCodes.BAD_REQUEST,
         'Неизвестный город'
@@ -316,29 +296,29 @@ export class OfferController extends Controller {
     const offers =
       await this.offerService.findPremiumByCity(city);
 
-    this.ok(
+    this.sendOk(
       res,
-      this.toShortRdo(offers, res.locals.userId)
+      this.convertToShortRdos(offers, res.locals.userId)
     );
   }
 
-  public async favorites(
+  public async getFavoriteOffers(
     _req: Request,
     res: Response
   ): Promise<void> {
-    const userId = this.getUserId(res);
+    const userId = getAuthenticatedUserId(res);
 
     const offers =
       await this.offerService.findFavorites(userId);
 
-    this.ok(res, this.toShortRdo(offers, userId));
+    this.sendOk(res, this.convertToShortRdos(offers, userId));
   }
 
   public async addFavorite(
     req: Request,
     res: Response
   ): Promise<void> {
-    const userId = this.getUserId(res);
+    const userId = getAuthenticatedUserId(res);
     const { offerId } = req.params;
 
     await this.offerService.changeFavoriteStatus(
@@ -347,14 +327,14 @@ export class OfferController extends Controller {
       true
     );
 
-    this.ok(res, { isFavorite: true });
+    this.sendOk(res, { isFavorite: true });
   }
 
   public async removeFavorite(
     req: Request,
     res: Response
   ): Promise<void> {
-    const userId = this.getUserId(res);
+    const userId = getAuthenticatedUserId(res);
     const { offerId } = req.params;
 
     await this.offerService.changeFavoriteStatus(
@@ -363,6 +343,6 @@ export class OfferController extends Controller {
       false
     );
 
-    this.ok(res, { isFavorite: false });
+    this.sendOk(res, { isFavorite: false });
   }
 }

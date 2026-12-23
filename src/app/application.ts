@@ -1,5 +1,8 @@
+import { once } from 'node:events';
+
 import { inject, injectable } from 'inversify';
 import express, { type Express } from 'express';
+import { StatusCodes } from 'http-status-codes';
 
 import type { Config } from '../shared/config/config.interface.js';
 import type { Logger } from '../shared/logger/logger.interface.js';
@@ -7,6 +10,7 @@ import type { DatabaseClient } from '../shared/database/database-client.interfac
 import type { ControllerInterface } from '../shared/controller/controller.interface.js';
 
 import { Component } from '../types/component.enum.js';
+import { HttpError } from '../shared/errors/http-error.js';
 import { ExceptionFilter } from '../shared/errors/exception-filter.js';
 import asyncHandler from 'express-async-handler';
 import { authenticate } from '../shared/modules/user/auth.js';
@@ -59,6 +63,9 @@ export class Application {
     this.expressApp.use(this.userController.router);
     this.expressApp.use('/offers', this.offerController.router);
     this.expressApp.use('/offers', this.commentController.router);
+    this.expressApp.use((_request, _response, next) => {
+      next(new HttpError(StatusCodes.NOT_FOUND, 'Ресурс не найден'));
+    });
   }
 
   private registerExceptionFilter(): void {
@@ -78,14 +85,18 @@ export class Application {
 
     await this.databaseClient.connect();
 
-    this.registerMiddleware();
-    this.registerRoutes();
-    this.registerExceptionFilter();
+    try {
+      this.registerMiddleware();
+      this.registerRoutes();
+      this.registerExceptionFilter();
 
-    this.expressApp.listen(port, () => {
-      this.logger.info(
-        `Сервер запущен на http://localhost:${port}`
-      );
-    });
+      const server = this.expressApp.listen(port);
+      await once(server, 'listening');
+    } catch (error) {
+      await this.databaseClient.disconnect();
+      throw error;
+    }
+
+    this.logger.info(`Сервер запущен на http://localhost:${port}`);
   }
 }

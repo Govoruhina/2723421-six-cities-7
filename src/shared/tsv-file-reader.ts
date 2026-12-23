@@ -17,13 +17,18 @@ export async function readOffers(
     crlfDelay: Infinity
   });
 
-  for await (const line of readline) {
-    if (line.trim() === '') {
-      continue;
+  try {
+    for await (const line of readline) {
+      if (line.trim() === '') {
+        continue;
+      }
+
+      const offer = parseOffer(line);
+
+      await onOffer(offer);
     }
-
-    const offer = parseOffer(line);
-
-    await onOffer(offer);
+  } finally {
+    readline.close();
+    stream.destroy();
   }
 }
